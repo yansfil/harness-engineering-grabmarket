@@ -1,0 +1,44 @@
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { ENV_REGISTRY, loadConfig, REPO_ROOT, withEnvFile } from "../apps/api/src/config.ts";
+
+describe("환경 변수 계약", () => {
+  it(".env.example의 키와 ENV_REGISTRY의 키가 같다", () => {
+    const example = readFileSync(path.join(REPO_ROOT, ".env.example"), "utf8");
+    const exampleKeys = [...example.matchAll(/^#?\s*([A-Z][A-Z0-9_]*)=/gm)].map((match) => match[1]).sort();
+    expect(exampleKeys).toEqual(Object.keys(ENV_REGISTRY).sort());
+  });
+
+  it("apps·packages 코드는 config.ts 밖에서 process.env를 읽지 않는다", () => {
+    const offenders: string[] = [];
+    const walk = (dir: string): void => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        if (entry.name === "node_modules" || entry.name === "dist") continue;
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (/\.(ts|tsx)$/.test(entry.name) && !entry.name.endsWith(".test.ts") && readFileSync(full, "utf8").includes("process.env")) {
+          offenders.push(path.relative(REPO_ROOT, full));
+        }
+      }
+    };
+    walk(path.join(REPO_ROOT, "apps"));
+    walk(path.join(REPO_ROOT, "packages"));
+    expect(offenders).toEqual([path.join("apps", "api", "src", "config.ts")]);
+  });
+
+  it("값은 .env에서 읽고, 같은 키가 이미 환경 변수에 있으면 그 값이 앞서며, .env가 없으면 기본값을 쓴다", () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), "env-contract-"));
+    try {
+      const envFile = path.join(dir, ".env");
+      writeFileSync(envFile, "API_PORT=3911\nWEB_PORT=5911\nDATABASE_PATH=data/other.sqlite\n");
+
+      expect(loadConfig(withEnvFile({}, envFile))).toEqual({ apiPort: 3911, webPort: 5911, databasePath: path.join(REPO_ROOT, "data", "other.sqlite") });
+      expect(loadConfig(withEnvFile({ API_PORT: "4100" }, envFile)).apiPort).toBe(4100);
+      expect(loadConfig(withEnvFile({}, path.join(dir, "missing.env")))).toEqual({ apiPort: 3001, webPort: 5173, databasePath: path.join(REPO_ROOT, "data", "grabmarket.sqlite") });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
