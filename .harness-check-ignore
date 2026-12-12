@@ -1,0 +1,8 @@
+# 강의 도구: 수강생 레포의 하네스가 아니라서 harness-check가 세지 않는다.
+tools/workshop/
+tools/observer/
+tools/setup/
+scripts/setup.mjs
+scripts/claude.mjs
+scripts/claude-reset.mjs
+scripts/checkpoint.mjs
