@@ -1,0 +1,1 @@
+{"agentType": "payment-matcher", "isBuiltIn": false, "description": "2026-11-12 결제 대조", "toolUseId": "toolu_01Ss6mXhmGhcXqqsmocizyWM", "spawnDepth": 1, "requestShape": "foreground", "requestNonInteractive": true, "model": "claude-haiku-5-5", "modelNotNamed": true, "pickedEffortModel": "claude-haiku-5-5", "finished": true}

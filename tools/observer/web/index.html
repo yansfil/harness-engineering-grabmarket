@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>실습 관찰 도구</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/app.css" />
+  </head>
+  <body>
+    <header class="top">
+      <h1 class="brand">실습 관찰 도구</h1>
+      <span id="live" class="live" hidden></span>
+      <div class="picker">
+        <button type="button" id="pick" class="pick" aria-haspopup="listbox" aria-expanded="false" hidden></button>
+        <div id="pickmenu" class="pickmenu" role="listbox" hidden></div>
+      </div>
+      <div id="mode" class="mode" hidden></div>
+      <div id="model" class="model" hidden></div>
+      <div id="ctl" class="ctl" hidden>
+        <button type="button" id="prev" title="이전 요청 (←)">◀</button>
+        <button type="button" id="play" class="play">▶ 재생</button>
+        <button type="button" id="next" title="다음 요청 (→)">▶</button>
+      </div>
+      <div id="kpis" class="kpis"></div>
+    </header>
+    <main id="app" class="page"></main>
+    <div id="tip" class="tip"></div>
+    <script src="/app.js" defer></script>
+  </body>
+</html>
