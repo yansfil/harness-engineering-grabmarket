@@ -69,4 +69,9 @@ describe("spawnSpec", () => {
     expect(() => quoteForCmd('a"b')).toThrow();
     expect(() => quoteForCmd("%PATH%")).toThrow();
   });
+
+  it("cmd.exe가 첫 줄에서 끊어 버리는 줄바꿈이 든 인자는 받지 않는다", () => {
+    expect(() => spawnSpec("C:\\a\\gh.cmd", ["--body", "첫 줄\n둘째 줄"], "win32")).toThrow("줄바꿈");
+    expect(() => quoteForCmd("첫 줄\r\n둘째 줄")).toThrow("줄바꿈");
+  });
 });

@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { parseEnv } from "node:util";
@@ -40,6 +40,11 @@ describe("환경 변수 계약", () => {
       expect(loadConfig(withEnvFile({}, envFile))).toEqual({ apiPort: 3911, webPort: 5911, databasePath: path.join(REPO_ROOT, "data", "other.sqlite") });
       expect(loadConfig(withEnvFile({ API_PORT: "4100" }, envFile)).apiPort).toBe(4100);
       expect(loadConfig(withEnvFile({}, path.join(dir, "missing.env")))).toEqual({ apiPort: 3001, webPort: 5173, databasePath: path.join(REPO_ROOT, "data", "grabmarket.sqlite") });
+
+      // 읽을 권한이 없는 .env(샌드박스가 가린 경우)는 없는 것과 같다. 그 밖의 읽기 오류는 던진다.
+      chmodSync(envFile, 0o000);
+      expect(loadConfig(withEnvFile({}, envFile)).apiPort).toBe(3001);
+      expect(() => withEnvFile({}, dir)).toThrow();
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

@@ -1,5 +1,5 @@
 // 포인트 적립·사용·환불·소멸
-import { log, nowIso, toInt, tx, conflict, badRequest, loadUser, emit, fmtMdHm } from "../legacy/legacyUtils.ts";
+import { log, nowIso, toInt, tx, conflict, badRequest, loadUser, emit, fmtMdHm, addMonths, getServices } from "../legacy/legacyUtils.ts";
 import * as dao from "./infra/pointDao.ts";
 import { checkUsePoints, expiresAtFor, kindText, ledgerDescription, signedAmount } from "./domain/pointPolicy.ts";
 
@@ -180,9 +180,10 @@ export function expireOld(atIso?: string): any {
   return { total: rows.length, processed: processed, points: expiredPoints, users: Object.keys(touchedUsers).length };
 }
 
-/** 고객 화면용 내역 */
-export function history(userId: any): any {
-  const rows = dao.listLedger(userId, 200);
+/** 고객 화면용 내역. months를 주면 주입된 시계 기준 최근 그 개월 수 안의 내역만. 잔액은 기간과 상관없다 */
+export function history(userId: any, months?: number): any {
+  const since = months ? addMonths(getServices().clock.now(), -months).toISOString() : undefined;
+  const rows = dao.listLedger(userId, 200, since);
   return {
     balance: getBalance(userId),
     history: rows.map((r: any) => ({
@@ -199,6 +200,18 @@ export function history(userId: any): any {
       expiresAt: r.expires_at,
     })),
   };
+}
+
+/** 한 주문에 걸린 포인트 내역(사용 · 적립 · 환불 · 회수), 오래된 순. 상담원 조회용이고 읽기만 한다 */
+export function orderHistory(orderId: number): { kind: string; kindText: string; amount: number; balanceAfter: number; memo: string | null; createdAt: string }[] {
+  return dao.listLedgerForOrder(orderId).map((r: any) => ({
+    kind: String(r.kind),
+    kindText: kindText(r.kind),
+    amount: signedAmount(r.kind, r.amount),
+    balanceAfter: toInt(r.balance_after),
+    memo: r.memo ?? null,
+    createdAt: r.created_at,
+  }));
 }
 
 export function onPointsChanged(userId: any, reason: string): void {

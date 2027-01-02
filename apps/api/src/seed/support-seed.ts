@@ -32,6 +32,8 @@ export interface Scenario {
   title: string;
   /** {상품명}은 걸린 주문의 첫 상품(주문이 없으면 아무 상품)으로 채운다 */
   body: string;
+  /** 본문이 「두 개를 시켰는데」처럼 수량을 말하면 그 수량으로 산 줄이 있는 주문에만 걸고, {상품명}은 그 줄로 채운다 */
+  quantity?: number;
   /** 답변 템플릿 제목. 없으면 answer로 답한다 */
   template?: string;
   answer?: string;
@@ -91,6 +93,7 @@ export const SCENARIOS: Scenario[] = [
     order: "delivered",
     title: "두 상자를 시켰는데 한 상자만 먼저 왔어요",
     body: "{상품명} 두 개를 시켰는데 하나만 왔어요. 나머지는 따로 오나요?",
+    quantity: 2,
     answer: "고객님, 확인해 보니 같은 송장으로 두 상자가 함께 나갔고 택배사에서 나눠 실어 하루 차이로 도착했어요. 오늘 안에 나머지 한 상자를 받으실 거예요.",
   },
   {
@@ -101,7 +104,7 @@ export const SCENARIOS: Scenario[] = [
     answer: "고객님, 카카오톡을 쓰지 않는 번호에는 알림톡이 가지 않아요. 지금은 문자로 대신 보내 드리지 못해서, 배송 상황은 내 주문 > 배송 조회에서 확인 부탁드려요.",
   },
   // 반품 · 환불
-  { category: "return_refund", order: "delivered", title: "세 개 시켰는데 하나만 깨져서 왔어요", body: "{상품명} 세 개 중에 하나만 깨져서 왔어요. 그것만 환불해 주실 수 있나요? 전체를 취소하고 다시 주문하기는 번거로워요.", template: "반품 접수 안내" },
+  { category: "return_refund", order: "delivered", title: "세 개 시켰는데 하나만 깨져서 왔어요", body: "{상품명} 세 개 중에 하나만 깨져서 왔어요. 그것만 환불해 주실 수 있나요? 전체를 취소하고 다시 주문하기는 번거로워요.", template: "반품 접수 안내", quantity: 3 },
   { category: "return_refund", order: "delivered", title: "상한 상품이 섞여 있었어요", body: "{상품명} 상자를 열어 보니 몇 개가 물러 있었어요. 어떻게 하면 되나요?", template: "반품 접수 안내" },
   {
     category: "return_refund",
@@ -261,6 +264,19 @@ export function seedSupport(db: Database, services: Services, clock: SeedClock, 
     since.toISOString(),
   );
   const ordersFor = (need: OrderNeed): OrderRow[] => (need === null ? [] : orders.filter((order) => matchesNeed(order.status, need)));
+  const itemsOf = new Map<number, { product_name: string; quantity: number }[]>();
+  for (const item of selectAll<{ order_id: number; product_name: string; quantity: number }>(
+    db,
+    "SELECT i.order_id, i.product_name, i.quantity FROM order_items i JOIN orders o ON o.id = i.order_id WHERE o.created_at >= ? ORDER BY i.id",
+    since.toISOString(),
+  )) {
+    const list = itemsOf.get(item.order_id) ?? [];
+    list.push(item);
+    itemsOf.set(item.order_id, list);
+  }
+  /** 시나리오가 수량을 말하면 그 수량으로 산 첫 줄의 상품, 아니면 첫 상품 */
+  const productFor = (scenario: Scenario, order: OrderRow): string | undefined =>
+    scenario.quantity === undefined ? order.first_item : itemsOf.get(order.id)?.find((item) => item.quantity === scenario.quantity)?.product_name;
   const customerOf = (id: number): SessionUser => {
     const customer = customers.get(id);
     if (customer === undefined) throw new Error(`고객 ${String(id)}을(를) 찾을 수 없습니다`);
@@ -284,7 +300,7 @@ export function seedSupport(db: Database, services: Services, clock: SeedClock, 
   while (planned.length < SEED_INQUIRY_COUNT) {
     const category = categories[prng.weightedIndex(weights)];
     const scenario = prng.pick(SCENARIOS.filter((item) => item.category === category));
-    const candidates = ordersFor(scenario.order);
+    const candidates = ordersFor(scenario.order).filter((order) => productFor(scenario, order) !== undefined);
     let order: OrderRow | null = null;
     let at: Date;
     let customer: SessionUser;
@@ -302,7 +318,7 @@ export function seedSupport(db: Database, services: Services, clock: SeedClock, 
     }
     const open = baseDate.getTime() - at.getTime() < OPEN_HOURS * HOUR_MS;
     const state = open ? (prng.next() < 0.3 ? "working" : "new") : "answered";
-    planned.push({ at, customer, scenario, order, productName: order?.first_item ?? prng.pick(productNames), state });
+    planned.push({ at, customer, scenario, order, productName: (order === null ? undefined : productFor(scenario, order)) ?? prng.pick(productNames), state });
   }
 
   planned.sort((a, b) => a.at.getTime() - b.at.getTime());

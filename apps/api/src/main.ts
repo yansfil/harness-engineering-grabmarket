@@ -1,4 +1,5 @@
 // API 서버 진입점: 설정 검사 → DB 열기·마이그레이션 → 조립 → loopback(127.0.0.1)에서만 듣기.
+import { MCP_PATH } from "@grabmarket/contracts";
 import { migrate, openDatabase } from "@grabmarket/db";
 import { systemClock } from "@grabmarket/shared";
 import { composeApp } from "./composition.ts";
@@ -22,6 +23,7 @@ const server = app.listen(config.apiPort, HOST, (error?: Error) => {
   }
   console.log(`그랩마켓 API: http://${HOST}:${config.apiPort}`);
   if (partners.consoleEnabled) console.log(`바깥 시스템 콘솔 API(개발 모드): http://${HOST}:${config.apiPort}/_partners/api`);
+  if (partners.consoleEnabled) console.log(`상담원 MCP(개발 모드): http://${HOST}:${config.apiPort}${MCP_PATH}`);
   startLegacyWorkers();
 });
 

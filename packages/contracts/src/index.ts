@@ -9,4 +9,5 @@ export * from "./reviews.ts";
 export * from "./shipping.ts";
 export * from "./partners.ts";
 export * from "./support.ts";
+export * from "./mcp.ts";
 export * from "./endpoints.ts";

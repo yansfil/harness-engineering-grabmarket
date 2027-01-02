@@ -18,13 +18,16 @@ export function insertLedger(row: any): number {
   return insert("point_ledger", row);
 }
 
-export function listLedger(userId: any, limit?: number): any[] {
-  let sql =
-    "SELECT l.*, o.order_number FROM point_ledger l LEFT JOIN orders o ON o.id = l.order_id WHERE l.user_id = " +
-    Number(userId) +
-    " ORDER BY l.created_at DESC, l.id DESC";
+export function listLedger(userId: any, limit?: number, sinceIso?: string): any[] {
+  let sql = "SELECT l.*, o.order_number FROM point_ledger l LEFT JOIN orders o ON o.id = l.order_id WHERE l.user_id = " + Number(userId);
+  const params: any[] = [];
+  if (sinceIso) {
+    sql += " AND l.created_at >= ?";
+    params.push(sinceIso);
+  }
+  sql += " ORDER BY l.created_at DESC, l.id DESC";
   if (limit) sql += " LIMIT " + Number(limit);
-  return getDb().prepare(sql).all();
+  return getDb().prepare(sql).all(...params);
 }
 
 export function listLedgerForOrder(orderId: any): any[] {

@@ -1,4 +1,4 @@
-import { type OrderSummary, OrderParamsSchema, PAYMENT_METHOD_LABELS } from "@grabmarket/contracts";
+import { ORDER_STATUS_LABELS, type OrderStatus, OrderStatusSchema, type OrderSummary, OrderParamsSchema, PAYMENT_METHOD_LABELS } from "@grabmarket/contracts";
 import { Form, Link, type LoaderFunctionArgs, useLoaderData } from "react-router";
 import { streamed } from "../lib/streamed.ts";
 import { callApi } from "../api/client.ts";
@@ -21,12 +21,20 @@ export function summarize(order: Pick<OrderSummary, "firstItemName" | "itemCount
 
 // ---- 내 주문 목록 ----
 
-export function myOrdersLoader() {
-  return { result: streamed(Promise.all([callApi("listMyOrders"), myPayments()]).then(([list, paid]) => ({ orders: list.orders, paid }))) };
+const STATUS_FILTERS: { value: OrderStatus | null; label: string }[] = [
+  { value: null, label: "전체" },
+  ...OrderStatusSchema.options.map((value) => ({ value, label: value === "cancelled" ? "취소" : ORDER_STATUS_LABELS[value] })),
+];
+
+export function myOrdersLoader({ request }: LoaderFunctionArgs) {
+  // 주소를 손으로 고쳐 없는 상태를 넣으면 전체를 보인다.
+  const status = OrderStatusSchema.safeParse(new URL(request.url).searchParams.get("status")).data ?? null;
+  const query = status === null ? {} : { status };
+  return { status, result: streamed(Promise.all([callApi("listMyOrders", { query }), myPayments()]).then(([list, paid]) => ({ orders: list.orders, paid }))) };
 }
 
 export function MyOrdersPage() {
-  const { result } = useLoaderData<typeof myOrdersLoader>();
+  const { status, result } = useLoaderData<typeof myOrdersLoader>();
   return (
     <Page>
       <Loaded
@@ -34,7 +42,7 @@ export function MyOrdersPage() {
         failure="주문 내역을 불러오지 못했어요"
         skeleton={
           <>
-            <Heading />
+            <Heading status={status} />
             <div aria-hidden="true" className="flex flex-col gap-3 rounded-md border border-line bg-ground p-4">
               <Bone className="h-10 w-full" />
               <Bone className="h-10 w-full" />
@@ -45,8 +53,16 @@ export function MyOrdersPage() {
       >
         {({ orders, paid }) => (
           <>
-            <Heading count={orders.length} />
-            {orders.length === 0 ? (
+            <Heading status={status} count={orders.length} />
+            {orders.length === 0 && status !== null ? (
+              <div className="rounded-md border border-line bg-ground">
+                <EmptyState title="이 상태의 주문이 없어요">
+                  <LinkButton to="/orders" size="lg">
+                    전체 주문 보기
+                  </LinkButton>
+                </EmptyState>
+              </div>
+            ) : orders.length === 0 ? (
               <div className="rounded-md border border-line bg-ground">
                 <EmptyState title="아직 주문한 상품이 없어요" hint="마음에 드는 상품을 담아 주문해 보세요">
                   <LinkButton to="/" size="lg">
@@ -83,12 +99,31 @@ function MobileFooter() {
   );
 }
 
-function Heading({ count }: { count?: number }) {
+function Heading({ status, count }: { status: OrderStatus | null; count?: number }) {
+  const current = STATUS_FILTERS.find((filter) => filter.value === status);
   return (
-    <h1 className="mb-4 flex items-baseline gap-2 text-xl leading-8 font-extrabold text-ink">
-      내 주문
-      {count !== undefined && <span className="text-sm leading-5 font-semibold text-ink-2">전체 {count}건</span>}
-    </h1>
+    <>
+      <h1 className="mb-4 flex items-baseline gap-2 text-xl leading-8 font-extrabold text-ink">
+        내 주문
+        {count !== undefined && (
+          <span className="text-sm leading-5 font-semibold text-ink-2">
+            {current?.label} {count}건
+          </span>
+        )}
+      </h1>
+      <nav aria-label="주문 상태" className="mb-3 flex flex-wrap gap-2">
+        {STATUS_FILTERS.map((filter) => (
+          <Link
+            key={filter.label}
+            to={filter.value === null ? "/orders" : `/orders?status=${filter.value}`}
+            aria-current={filter.value === status ? "page" : undefined}
+            className={`flex h-9 items-center rounded-sm border px-3 text-sm font-bold ${filter.value === status ? "border-ink bg-ink text-on-dark" : "border-line bg-ground text-ink"}`}
+          >
+            {filter.label}
+          </Link>
+        ))}
+      </nav>
+    </>
   );
 }
 

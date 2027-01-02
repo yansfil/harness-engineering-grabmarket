@@ -50,5 +50,7 @@ export default defineConfig({
     environment: "happy-dom",
     include: ["src/**/*.test.{ts,tsx}"],
     setupFiles: ["./src/test-setup.ts"],
+    // test-setup.ts의 대기 시간(10초)보다 길어야 한다.
+    testTimeout: 30_000,
   },
 });

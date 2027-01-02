@@ -22,6 +22,7 @@
     "typecheck": "node scripts/verify.mjs --only typecheck",
     "lint": "node scripts/verify.mjs --only lint",
     "test": "vitest run",
+    "test:tools": "vitest run --config vitest.tools.config.ts",
     "build": "node scripts/verify.mjs --only build",
     "db:reset": "node apps/api/scripts/db-reset.ts",
     "orders:simulate": "node apps/api/scripts/orders-simulate.ts",

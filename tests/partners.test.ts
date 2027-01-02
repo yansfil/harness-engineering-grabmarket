@@ -151,7 +151,7 @@ describe("주문서 결제와 가짜 결제사", () => {
     const { app, db } = createTestApp();
     const customer = await loginAs(app, ACCOUNT.customerA);
     const admin = await loginAs(app, ACCOUNT.admin);
-    await admin.post("/api/admin/coupons").send({ name: "테스트 쿠폰", code: "TEST5000", minOrderAmount: 0, endsAt: "2026-12-31", issueLimit: 10, discountAmount: 5000 }).expect(201);
+    await admin.post("/api/admin/coupons").send({ name: "테스트 쿠폰", code: "TEST5000", minOrderAmount: 0, endsAt: "2099-12-31", issueLimit: 10, discountAmount: 5000 }).expect(201);
     const withCoupon = await checkout(customer, { couponCode: "TEST5000" }); // 카드 15,900원, 쿠폰 5,000원
     const consoleCancelled = await checkout(customer);
     await request(app).post(buildPath(ROUTES.partnerPaymentCancel, { paymentId: pgPaymentIdOf(db, consoleCancelled.id) ?? "" })).send({}).expect(200);

@@ -212,8 +212,8 @@ describe("서브에이전트 모델", () => {
   test("기록을 읽어도 되면, 서브에이전트 실행 대부분이 비싼 모델일 때 의심", async () => {
     const root = makeRepo("agent-records", { "src/a.ts": "" });
     const config = makeConfig("agent-records-config");
-    // git이 알려 주는 레포 경로(macOS 임시 폴더는 /private/var/...)로 세션 폴더 이름을 만든다.
-    const sessionDir = path.join(config, "projects", fs.realpathSync(root).replace(/[^a-zA-Z0-9]/g, "-"));
+    // git이 알려 주는 레포 경로(macOS 임시 폴더는 /private/var/..., Windows는 짧은 8.3 이름이 아닌 긴 이름)로 세션 폴더 이름을 만든다.
+    const sessionDir = path.join(config, "projects", fs.realpathSync.native(root).replace(/[^a-zA-Z0-9]/g, "-"));
     fs.mkdirSync(path.join(sessionDir, "s1", "subagents"), { recursive: true });
     fs.writeFileSync(path.join(sessionDir, "s1.jsonl"), `${JSON.stringify({ type: "user", message: { content: "폴더 조사해 줘" } })}\n`);
     for (const [i, model] of ["claude-opus-5-5", "claude-opus-5-5", "claude-fable-5-2", "claude-opus-5-5", "claude-haiku-5-5"].entries()) {

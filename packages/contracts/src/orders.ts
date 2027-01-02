@@ -130,7 +130,12 @@ export const OrderSummarySchema = z.object({
 });
 export type OrderSummary = z.infer<typeof OrderSummarySchema>;
 
-/** GET /api/orders (고객 로그인 필요). 내 주문 전부, 최신순. 페이지 나누기·필터 없음 */
+/**
+ * GET /api/orders (고객 로그인 필요). 내 주문, 최신순. 페이지 나누기 없음.
+ * status가 있으면 그 상태의 주문만, 없으면 전부. 정해진 상태가 아닌 값은 400 VALIDATION_FAILED.
+ */
+export const MyOrderListQuerySchema = z.object({ status: OrderStatusSchema.optional() });
+export type MyOrderListQuery = z.infer<typeof MyOrderListQuerySchema>;
 export const MyOrderListResponseSchema = z.object({ orders: z.array(OrderSummarySchema) });
 export type MyOrderListResponse = z.infer<typeof MyOrderListResponseSchema>;
 

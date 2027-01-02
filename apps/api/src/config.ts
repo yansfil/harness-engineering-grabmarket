@@ -33,7 +33,7 @@ export const ENV_REGISTRY = {
     requirement: "optional",
     schema: z.enum(["development", "production"]),
     fallback: "production",
-    note: "development면 바깥 시스템 콘솔(/_partners 화면과 /_partners/api)이 열린다. npm run dev는 development로 띄운다. 없으면 production이고 콘솔 경로는 404",
+    note: "development면 바깥 시스템 콘솔(/_partners 화면과 /_partners/api)이 열리고 상담원 MCP(/mcp)도 열린다. npm run dev는 development로 띄운다. 없으면 production이고 콘솔 경로는 404",
   },
   PAYMENT_SECRET_KEY: {
     requirement: "optional",
@@ -56,10 +56,22 @@ export class ConfigError extends Error {
   }
 }
 
-/** file(기본: 루트 .env)의 값 위에 env를 얹는다. 같은 키는 env가 앞선다. 파일이 없으면 env 그대로. */
+/**
+ * file(기본: 루트 .env)의 값 위에 env를 얹는다. 같은 키는 env가 앞선다.
+ * 파일이 없거나 읽을 권한이 없으면(에이전트 샌드박스가 .env를 가린 경우) env 그대로다. 그 밖의 읽기 오류는 그대로 던진다.
+ */
 export function withEnvFile(env: Record<string, string | undefined>, file: string = path.join(REPO_ROOT, ".env")): Record<string, string | undefined> {
-  const fromFile = existsSync(file) ? parseEnv(readFileSync(file, "utf8")) : {};
-  return { ...fromFile, ...env };
+  return { ...readEnvFile(file), ...env };
+}
+
+function readEnvFile(file: string): Record<string, string | undefined> {
+  if (!existsSync(file)) return {};
+  try {
+    return parseEnv(readFileSync(file, "utf8"));
+  } catch (error) {
+    if (error instanceof Error && "code" in error && (error.code === "EPERM" || error.code === "EACCES")) return {};
+    throw error;
+  }
 }
 
 export interface PartnersConfig {

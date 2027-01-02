@@ -43,11 +43,11 @@ API 서버(Express 5)와 웹(React+Vite)이 한 레포의 npm workspaces로 묶�
 
 ## 서버 모듈
 
-API 모듈은 17개와 `legacy`입니다.
+API 모듈은 18개와 `legacy`입니다.
 
 | 방식 | 모듈 | 특징 |
 | --- | --- | --- |
-| 새 방식 (4계층) | `auth`, `catalog`, `checkout`, `events`, `inventory`, `orders`, `shared`, `partners`, `support`, `reviews` | `any` 0개, 요청과 응답은 `packages/contracts`의 zod 스키마, 통합 테스트는 `tests/` |
+| 새 방식 (4계층) | `auth`, `catalog`, `checkout`, `events`, `inventory`, `orders`, `shared`, `partners`, `support`, `reviews`, `mcp` | `any` 0개, 요청과 응답은 `packages/contracts`의 zod 스키마, 통합 테스트는 `tests/` |
 | 옛 방식 | `batch`, `coupons`, `delivery`, `notifications`, `points`, `returns`, `settlement`, `legacy` | 모듈마다 `any`가 많고, `legacy/legacyUtils.ts`(1,339줄)를 62개 파일이 가져다 씀 |
 
 `checkout`은 새 방식 모듈이지만 계층이 둘(web, application)뿐인 작은 모듈입니다.
@@ -67,6 +67,7 @@ API 모듈은 17개와 `legacy`입니다.
 | `batch` | 배치 작업과 실행기, 스케줄러 |
 | `coupons` | 쿠폰 발행, 받기, 사용, 정책 |
 | `delivery` | 배송 정보, 송장 추적, 배송지 변경, 내 배송 목록 |
+| `mcp` | 상담원용 MCP endpoint(`/mcp`, 서버 이름 `grabmarket-cs`). 문의 · 택배 · 보낸 알림을 읽기만 함. 개발 모드에서만 열림 |
 | `notifications` | 알림 대기열, 발송 작업자, 알림 설정, 알림 문구 |
 | `points` | 포인트 적립 · 사용 · 반환 · 소멸, 캠페인, 결제 직전 제휴 포인트 확인 |
 | `returns` | 반품 · 교환, 재고 복구, 교환 배송 |

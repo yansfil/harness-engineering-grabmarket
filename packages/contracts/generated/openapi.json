@@ -1733,6 +1733,23 @@
         "operationId": "listMyOrders",
         "x-access": "customer",
         "description": "권한: 고객만",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "paid",
+                "preparing",
+                "shipping",
+                "delivered",
+                "cancelled"
+              ]
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "성공",

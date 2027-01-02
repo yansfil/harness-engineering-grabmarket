@@ -244,6 +244,10 @@ export type CreateOrderResponse = {
   };
 };
 
+export type ListMyOrdersQuery = {
+  status?: "paid" | "preparing" | "shipping" | "delivered" | "cancelled";
+};
+
 export type ListMyOrdersResponse = {
   orders: {
     id: number;
@@ -1579,7 +1583,7 @@ export interface ApiEndpoints {
     path: "/api/orders";
     access: "customer";
     params: never;
-    query: never;
+    query: ListMyOrdersQuery;
     body: never;
     response: ListMyOrdersResponse;
   };

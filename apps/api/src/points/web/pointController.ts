@@ -1,17 +1,19 @@
 // 포인트 API
 import type { Router } from "express";
-import { mustAdmin, mustCustomer, ok, wrap, bodyOf, paramInt, toInt, customerLabel, loadUser, pointText } from "../../legacy/legacyUtils.ts";
+import { mustAdmin, mustCustomer, ok, wrap, bodyOf, paramInt, toInt, customerLabel, loadUser, pointText, badRequest } from "../../legacy/legacyUtils.ts";
 import * as pointManager from "../pointManager.ts";
-import { maxUsablePoints } from "../domain/pointPolicy.ts";
+import { maxUsablePoints, parseHistoryMonths } from "../domain/pointPolicy.ts";
 import { sumByKind, topHolders, totalOutstanding } from "../infra/pointDao.ts";
 
 export function registerPointRoutes(router: Router): void {
   // 내 포인트 잔액과 내역
   router.get(
     "/api/points",
-    wrap((_req, res) => {
+    wrap((req, res) => {
       const user = mustCustomer(res);
-      ok(res, pointManager.history(user.id));
+      const months = parseHistoryMonths(req.query.months);
+      if (months == null) throw badRequest("기간은 1, 3, 12개월 중에서 골라 주세요.");
+      ok(res, pointManager.history(user.id, months));
     }),
   );
 

@@ -21,6 +21,8 @@ import { EventController } from "./events/web/event-controller.ts";
 import { InventoryService } from "./inventory/application/inventory-service.ts";
 import { SqliteInventoryRepository } from "./inventory/infra/sqlite-inventory-repository.ts";
 import { InventoryController } from "./inventory/web/inventory-controller.ts";
+import { CsDeskService } from "./mcp/application/cs-desk-service.ts";
+import { McpController } from "./mcp/web/mcp-controller.ts";
 import { AdminOrderService } from "./orders/application/admin-order-service.ts";
 import { OrderService } from "./orders/application/order-service.ts";
 import { SqliteOrderRepository } from "./orders/infra/sqlite-order-repository.ts";
@@ -39,6 +41,7 @@ import { SupportController } from "./support/web/support-controller.ts";
 import { HealthController } from "./shared/web/health-controller.ts";
 import { bootLegacy, LegacyRoutes } from "./legacy/legacyBootstrap.ts";
 import { legacyCancelListener } from "./legacy/orderHooks.ts";
+import { getBalance, orderHistory } from "./points/pointManager.ts";
 import { ENV_REGISTRY } from "./config.ts";
 import { CourierService } from "./partners/application/courier-service.ts";
 import { MessagingService } from "./partners/application/messaging-service.ts";
@@ -58,7 +61,7 @@ import { PartnersConsoleController } from "./partners/web/partners-console-contr
 import type { UnitOfWork } from "./shared/application/unit-of-work.ts";
 
 export interface PartnersSettings {
-  /** 바깥 시스템 콘솔(/_partners/api)을 연다: 개발 모드에서만 */
+  /** 바깥 시스템 콘솔(/_partners/api)과 상담원 MCP(/mcp)를 연다: 개발 모드에서만 */
   consoleEnabled: boolean;
   paymentSecretKey: string;
   /** 제휴 포인트사 잔액 확인에 걸리는 시간. 테스트는 0 */
@@ -110,14 +113,16 @@ export function composeServices({ db, clock, partners = DEFAULT_PARTNERS }: AppD
   const reviews = new ReviewService(new SqliteReviewRepository(db), uow, clock);
   const partnerServices = composePartners(db, clock, uow, partners);
   const support = new SupportService(new SqliteInquiryRepository(db), new SqliteCustomerRecords(db), partnerServices, uow, clock);
-  return { uow, auth, catalog, events, inventory, orders, adminOrders, orderRepository, reviews, support, ...partnerServices };
+  return { uow, clock, auth, catalog, events, inventory, orders, adminOrders, orderRepository, reviews, support, ...partnerServices };
 }
 
 export function composeApp(dependencies: AppDependencies): Express {
   const services = composeServices(dependencies);
   const { auth, catalog, events, inventory, orders, adminOrders, orderRepository, reviews, support } = services;
   bootLegacy(dependencies.db, services);
-  const devControllers = (dependencies.partners ?? DEFAULT_PARTNERS).consoleEnabled ? [new PartnersConsoleController(services)] : [];
+  const devControllers = (dependencies.partners ?? DEFAULT_PARTNERS).consoleEnabled 
+    ? [new PartnersConsoleController(services), new McpController(new CsDeskService(support, services.courier, { balance: getBalance, forOrder: orderHistory }))]
+    : [];
   return createApp(createSessionMiddleware(auth), [
     ...devControllers,
     new HealthController(),

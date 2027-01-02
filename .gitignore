@@ -7,3 +7,4 @@ coverage/
 *.tsbuildinfo
 exports/
 .observer/
+.work/

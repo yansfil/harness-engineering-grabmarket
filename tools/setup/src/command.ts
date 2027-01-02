@@ -40,10 +40,16 @@ export interface SpawnSpec {
   shell: boolean;
 }
 
-/** cmd.exe에 넘길 인자 하나를 큰따옴표로 묶는다. cmd가 따옴표 안에서도 바꾸는 " %는 받지 않는다. */
+/**
+ * cmd.exe에 넘길 인자 하나를 큰따옴표로 묶는다. cmd가 따옴표 안에서도 바꾸는 " %는 받지 않는다.
+ * 줄바꿈도 받지 않는다: cmd는 첫 줄에서 명령을 끊어 뒤의 인자까지 조용히 버린다. 여러 줄 글은 표준 입력(capture의 input)으로 넘긴다.
+ */
 export function quoteForCmd(arg: string): string {
   if (/["%]/.test(arg)) {
     throw new Error(`Windows 셸로 넘길 수 없는 문자(" 또는 %)가 든 인자입니다: ${arg}`);
+  }
+  if (/[\r\n]/.test(arg)) {
+    throw new Error(`Windows 셸로 넘길 수 없는 줄바꿈이 든 인자입니다: ${arg}`);
   }
   return `"${arg}"`;
 }
@@ -82,10 +88,10 @@ export interface Captured {
   stderr: string;
 }
 
-/** 끝날 때까지 기다리며 출력을 모은다. */
-export function capture(file: string, args: readonly string[], options: { cwd: string; env?: NodeJS.ProcessEnv }): Captured {
+/** 끝날 때까지 기다리며 출력을 모은다. input은 표준 입력으로 넘긴다. */
+export function capture(file: string, args: readonly string[], options: { cwd: string; env?: NodeJS.ProcessEnv; input?: string }): Captured {
   const spec = spawnSpec(file, args, process.platform);
-  const result = spawnSync(spec.command, spec.args, { cwd: options.cwd, env: options.env, shell: spec.shell, encoding: "utf8" });
+  const result = spawnSync(spec.command, spec.args, { cwd: options.cwd, env: options.env, input: options.input, shell: spec.shell, encoding: "utf8" });
   if (result.error) throw result.error;
   return { status: result.status ?? 1, stdout: result.stdout, stderr: result.stderr };
 }

@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { ACCOUNT, createTestApp, loginAs, orderBody, PRODUCT, type TestApp } from "./support/test-app.ts";
 
-const COUPON = { name: "테스트 쿠폰", code: "TEST5000", minOrderAmount: 0, endsAt: "2026-12-31", issueLimit: 10 };
+const COUPON = { name: "테스트 쿠폰", code: "TEST5000", minOrderAmount: 0, endsAt: "2099-12-31", issueLimit: 10 };
 
 /** 발급 검사가 생기기 전에 들어간 쿠폰처럼, 검사를 거치지 않고 DB에 바로 넣는다. */
 function insertCoupon(db: TestApp["db"], code: string, discountAmount: number): void {
   db.prepare(
     "INSERT INTO coupons (code, name, discount_amount, min_order_amount, starts_at, ends_at, issue_limit, issued_count, used_count, created_by, created_at) VALUES (?, ?, ?, 0, ?, ?, 10, 0, 0, 1, ?)",
-  ).run(code, "불량 쿠폰", discountAmount, "2026-11-01T00:00:00.000Z", "2026-12-31T00:00:00.000Z", "2026-11-01T00:00:00.000Z");
+  ).run(code, "불량 쿠폰", discountAmount, "2026-11-01T00:00:00.000Z", "2099-12-31T00:00:00.000Z", "2026-11-01T00:00:00.000Z");
 }
 
 describe("쿠폰 할인 금액", () => {

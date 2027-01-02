@@ -1,1 +1,32 @@
-{}
+{
+  "language": "korean",
+  "attribution": { "commit": "", "pr": "" },
+  "cleanupPeriodDays": 99999,
+  "showThinkingSummaries": true,
+  "permissions": {
+    "deny": [
+      "Read(.env)",
+      "Bash(sqlite3:*)",
+      "Bash(/usr/bin/sqlite3:*)",
+      "Edit(/apps/api/src/mcp/**)"
+    ],
+    "allow": [
+      "mcp__grabmarket-cs__*",
+      "Bash(npm test:*)",
+      "Bash(npm run test:*)",
+      "Bash(npm run typecheck:*)",
+      "Bash(npm run lint:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear",
+        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/git-status.mjs\"", "timeout": 30 }]
+      }
+    ]
+  }
+}

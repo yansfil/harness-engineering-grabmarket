@@ -1,5 +1,7 @@
 import { defineConfig } from "vitest/config";
 
+// 그랩마켓(쇼핑몰)의 테스트. npm test · npm run verify가 돌린다.
+// 강의용 도구(tools/)의 테스트는 vitest.tools.config.ts에 있고 npm run test:tools로 따로 돌린다.
 export default defineConfig({
   test: {
     projects: [
@@ -7,25 +9,9 @@ export default defineConfig({
         test: {
           name: "node",
           environment: "node",
-          include: [
-            "packages/*/src/**/*.test.ts",
-            "apps/api/src/**/*.test.ts",
-            "tools/*/src/**/*.test.ts",
-            "tests/**/*.test.ts",
-            "tools/workshop/skills/**/*.test.mjs",
-          ],
-          exclude: ["tools/setup/**", "**/node_modules/**"],
-          // 점검 테스트는 임시 git 레포를 만든다. Windows 러너에서 첫 테스트가 5초를 넘긴 적이 있어 setup과 같은 예산을 둔다.
-          testTimeout: 30_000,
-        },
-      },
-      {
-        // 준비 스크립트 테스트는 자식 프로세스와 fixture를 쓴다. Windows 러너에서 한 테스트가 5초를 넘기므로 시간 예산을 따로 둔다.
-        test: {
-          name: "setup",
-          environment: "node",
-          include: ["tools/setup/src/**/*.test.ts"],
-          testTimeout: 30_000,
+          include: ["packages/*/src/**/*.test.ts", "apps/api/src/**/*.test.ts", "tests/**/*.test.ts"],
+          // npm run ci 테스트는 임시 git 레포와 자식 프로세스를 쓴다. Windows는 프로세스를 띄우는 일이 느려 넉넉히 둔다.
+          testTimeout: 120_000,
         },
       },
       "apps/web",

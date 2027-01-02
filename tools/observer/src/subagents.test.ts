@@ -112,7 +112,8 @@ describe("Skill · 서브에이전트 · MCP", () => {
   it("담당이 일하는 동안 본 대화 파일이 그대로여도, 담당 기록이 늘면 그 세션이 바뀐 것으로 알린다", () => {
     const dir = mkdtempSync(path.join(os.tmpdir(), "observer-subagents-"));
     temps.push(dir);
-    cpSync(FIXTURE, dir, { recursive: true });
+    // filter를 빼면 Windows의 Node 22가 한글 경로에서 프로세스째 죽는다.
+    cpSync(FIXTURE, dir, { recursive: true, filter: () => true });
     const agentFile = path.join(dir, SESSION, "subagents", "agent-acef964d775792ea1.jsonl");
     const lines = readFileSync(agentFile, "utf8").split("\n").filter((line) => line !== "");
     const firstTool = lines.findIndex((line) => line.includes("mcp__grabmarket-db__query"));

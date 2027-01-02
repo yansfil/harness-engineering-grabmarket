@@ -30,7 +30,7 @@ export function myInquiriesLoader() {
 }
 
 export function newInquiryLoader() {
-  return { inquiries: streamed(callApi("listMyInquiries")), orders: streamed(callApi("listMyOrders")) };
+  return { inquiries: streamed(callApi("listMyInquiries")), orders: streamed(callApi("listMyOrders", { query: {} })) };
 }
 
 const tabClass = ({ isActive }: { isActive: boolean }) =>

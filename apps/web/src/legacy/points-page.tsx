@@ -1,5 +1,5 @@
 // 내 포인트: 잔액, 소멸 예정, 내역
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLoaderData } from "react-router";
 import { Loaded } from "../components/loaded.tsx";
 import { Page } from "../components/page.tsx";
@@ -10,10 +10,16 @@ import { pointText, signedPoint } from "./money.ts";
 import { PageTitle, Panel, SegmentTabs, TableBox, TableSkeleton, Tag, Td, Th } from "./ui.tsx";
 
 export function pointsLoader() {
-  return { result: streamed(Promise.all([legacyGet("/api/points"), legacyGet("/api/points/expiring")])) };
+  return { result: streamed(Promise.all([legacyGet("/api/points", { months: DEFAULT_MONTHS }), legacyGet("/api/points/expiring")])) };
 }
 
 const KIND_TONE: any = { earn: "green", use: "gray", expire: "muted", refund: "blue", admin: "accent" };
+const DEFAULT_MONTHS = 3;
+const MONTH_OPTIONS = [
+  { value: "1", label: "1개월" },
+  { value: "3", label: "3개월" },
+  { value: "12", label: "12개월" },
+];
 
 export function PointsPage() {
   const { result } = useLoaderData<typeof pointsLoader>();
@@ -27,8 +33,32 @@ export function PointsPage() {
   );
 }
 
-function PointsView({ points, expiring }: { points: any; expiring: any }) {
+function PointsView({ points: initial, expiring }: { points: any; expiring: any }) {
   const [kind, setKind] = useState("all");
+  const [months, setMonths] = useState(String(DEFAULT_MONTHS));
+  const [points, setPoints] = useState<any>(initial);
+  const [failed, setFailed] = useState(false);
+  const first = useRef(true);
+  // 처음 3개월은 loader가 받아 왔다. 기간을 바꿀 때만 다시 부른다
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    let alive = true;
+    setFailed(false);
+    legacyGet("/api/points", { months: months }).then(
+      (data) => {
+        if (alive) setPoints(data);
+      },
+      () => {
+        if (alive) setFailed(true);
+      },
+    );
+    return () => {
+      alive = false;
+    };
+  }, [months]);
   const rows = kind === "all" ? points.history : points.history.filter((h: any) => (kind === "plus" ? h.amount > 0 : h.amount < 0));
   return (
     <div className="flex flex-col gap-3">
@@ -61,19 +91,24 @@ function PointsView({ points, expiring }: { points: any; expiring: any }) {
       <Panel
         title="포인트 내역"
         aside={
-          <SegmentTabs
-            value={kind}
-            onChange={setKind}
-            options={[
-              { value: "all", label: "전체" },
-              { value: "plus", label: "쌓임" },
-              { value: "minus", label: "쓰임" },
-            ]}
-          />
+          <div className="flex flex-wrap gap-2">
+            <SegmentTabs value={months} onChange={setMonths} options={MONTH_OPTIONS} />
+            <SegmentTabs
+              value={kind}
+              onChange={setKind}
+              options={[
+                { value: "all", label: "전체" },
+                { value: "plus", label: "쌓임" },
+                { value: "minus", label: "쓰임" },
+              ]}
+            />
+          </div>
         }
       >
-        {rows.length === 0 ? (
-          <EmptyState title="포인트 내역이 없어요" hint="주문하면 결제 금액의 1%가 쌓여요" />
+        {failed ? (
+          <EmptyState title="포인트 내역을 불러오지 못했어요" hint="잠시 뒤 다시 시도해 주세요" />
+        ) : rows.length === 0 ? (
+          <EmptyState title={"최근 " + months + "개월 동안 포인트 내역이 없어요"} hint="주문하면 결제 금액의 1%가 쌓여요" />
         ) : (
           <>
             <ul className="md:hidden">

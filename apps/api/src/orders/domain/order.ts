@@ -128,8 +128,8 @@ export interface OrderRepository {
   findById(orderId: number): Order | undefined;
   /** 이 고객의 주문만. 남의 주문이면 undefined */
   findForCustomer(customerId: number, orderId: number): Order | undefined;
-  /** 이 고객의 주문 전부, 최신순 */
-  listByCustomer(customerId: number): Order[];
+  /** 이 고객의 주문만, 최신순. status가 있으면 그 상태만 */
+  listByCustomer(customerId: number, status?: OrderStatus): Order[];
   /** 전체 주문, 최신순. 필터·페이지 없음 */
   listAll(): AdminOrderRow[];
   saveStatus(orderId: number, status: OrderStatus, at: Date): void;

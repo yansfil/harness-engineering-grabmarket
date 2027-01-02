@@ -98,8 +98,16 @@ export class SqliteOrderRepository implements OrderRepository {
     return this.#hydrateOne(selectAll<OrderRow>(this.#db, `${ORDER_SELECT} WHERE o.id = ? AND o.customer_id = ?`, orderId, customerId));
   }
 
-  listByCustomer(customerId: number): Order[] {
-    return this.#hydrate(selectAll<OrderRow>(this.#db, `${ORDER_SELECT} WHERE o.customer_id = ? ORDER BY o.created_at DESC, o.id DESC`, customerId));
+  listByCustomer(customerId: number, status?: OrderStatus): Order[] {
+    const byStatus = status === undefined ? "" : " AND o.status = ?";
+    return this.#hydrate(
+      selectAll<OrderRow>(
+        this.#db,
+        `${ORDER_SELECT} WHERE o.customer_id = ?${byStatus} ORDER BY o.created_at DESC, o.id DESC`,
+        customerId,
+        ...(status === undefined ? [] : [status]),
+      ),
+    );
   }
 
   listAll(): AdminOrderRow[] {

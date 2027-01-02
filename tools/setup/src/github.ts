@@ -86,8 +86,8 @@ export class GhClient implements IssueTracker, SnapshotStore {
     return new GhClient(gh, cwd);
   }
 
-  #run(args: readonly string[]): string {
-    const result = capture(this.#gh, args, { cwd: this.#cwd });
+  #run(args: readonly string[], input?: string): string {
+    const result = capture(this.#gh, args, { cwd: this.#cwd, input });
     if (result.status !== 0) throw new StepFailure(`gh ${args.slice(0, 2).join(" ")}이 실패했습니다(종료 코드 ${String(result.status)}). ${result.stderr.trim()}`, GH_RETRY_HELP);
     return result.stdout;
   }
@@ -130,7 +130,8 @@ export class GhClient implements IssueTracker, SnapshotStore {
   }
 
   createIssue(issue: { title: string; body: string; labels: string[] }): void {
-    this.#run(["issue", "create", "--title", issue.title, "--body", issue.body, ...issue.labels.flatMap((label) => ["--label", label])]);
+    // 본문은 여러 줄이라 인자가 아니라 표준 입력으로 넘긴다(command.ts의 quoteForCmd).
+    this.#run(["issue", "create", "--title", issue.title, "--body-file", "-", ...issue.labels.flatMap((label) => ["--label", label])], issue.body);
   }
 
   setState(number: number, state: IssueState): void {

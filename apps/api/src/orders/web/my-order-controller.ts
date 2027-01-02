@@ -1,4 +1,5 @@
 import {
+  MyOrderListQuerySchema,
   type MyOrderListResponse,
   type MyOrderResponse,
   OrderParamsSchema,
@@ -18,9 +19,10 @@ export class MyOrderController implements Controller {
   }
 
   register(router: Router): void {
-    router.get(ROUTES.orders, (_req, res) => {
+    router.get(ROUTES.orders, (req, res) => {
       const user = requireCustomer(res);
-      const orders = this.#orders.listByCustomer(user.id);
+      const { status } = MyOrderListQuerySchema.parse(req.query);
+      const orders = this.#orders.listByCustomer(user.id, status);
       const body: MyOrderListResponse = {
         orders: orders.map((order) => {
           const [first] = order.items;

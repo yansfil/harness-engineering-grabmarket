@@ -8,6 +8,7 @@
     "tools/*/src/**/*.ts",
     "tests/**/*.ts",
     "vitest.config.ts",
+    "vitest.tools.config.ts",
     "apps/web/vite.config.ts"
   ]
 }

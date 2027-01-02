@@ -10,6 +10,7 @@ import {
   ChangeOrderStatusRequestSchema,
   CancelOrderRequestSchema,
   CreateOrderRequestSchema,
+  MyOrderListQuerySchema,
   MyOrderListResponseSchema,
   MyOrderResponseSchema,
   OrderParamsSchema,
@@ -105,7 +106,7 @@ export const ENDPOINTS = {
   getShippingPolicy: { method: "GET", path: ROUTES.shippingPolicy, access: "public", response: ShippingPolicyResponseSchema },
   quoteOrder: { method: "POST", path: ROUTES.orderQuote, access: "public", body: OrderQuoteRequestSchema, response: OrderQuoteResponseSchema },
   createOrder: { method: "POST", path: ROUTES.orders, access: "customer", body: CreateOrderRequestSchema, response: OrderResponseSchema, created: "first" },
-  listMyOrders: { method: "GET", path: ROUTES.orders, access: "customer", response: MyOrderListResponseSchema },
+  listMyOrders: { method: "GET", path: ROUTES.orders, access: "customer", query: MyOrderListQuerySchema, response: MyOrderListResponseSchema },
   getMyOrder: { method: "GET", path: ROUTES.order, access: "customer", params: OrderParamsSchema, response: MyOrderResponseSchema },
   cancelOrder: { method: "POST", path: ROUTES.orderCancel, access: "customer", params: OrderParamsSchema, body: CancelOrderRequestSchema, response: OrderResponseSchema },
 

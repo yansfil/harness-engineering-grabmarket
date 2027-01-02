@@ -110,7 +110,8 @@ if (command === "api") {
   if (Number(process.env.FAKE_GH_FAIL_ISSUE_AT ?? "0") === state.issues.length + 1) { console.error("HTTP 504: 504 Gateway Timeout (https://api.github.com/graphql)"); process.exit(1); }
   const unknown = labels.find((label) => !state.labels.includes(label));
   if (unknown !== undefined) { console.error("could not add label: '" + unknown + "' not found"); process.exit(1); }
-  state.issues.push({ number: state.issues.length + 1, title: flag("--title"), body: flag("--body"), state: "OPEN", labels });
+  if (flag("--body-file") !== "-") { console.error("가짜 gh는 --body-file - 로만 본문을 받는다: " + args.join(" ")); process.exit(2); }
+  state.issues.push({ number: state.issues.length + 1, title: flag("--title"), body: readFileSync(0, "utf8"), state: "OPEN", labels });
   save();
 } else {
   console.error("가짜 gh가 모르는 명령: " + args.join(" "));
@@ -196,13 +197,15 @@ export function createFixture(options: { claude?: boolean; database?: boolean; g
   const bin = path.join(root, "bin");
   mkdirSync(bin, { recursive: true });
 
+  // filter는 모두 통과시키지만 빼면 안 된다: Windows의 Node 22는 filter 없는 cpSync가 한글이 든 경로(한글 사용자 폴더의 %TEMP% 등)에서 프로세스째 죽는다.
+  const filter = (): boolean => true;
   for (const file of REPO_FILES) {
-    cpSync(path.join(REPO_ROOT, file), path.join(repo, file), { recursive: true, preserveTimestamps: true });
+    cpSync(path.join(REPO_ROOT, file), path.join(repo, file), { recursive: true, preserveTimestamps: true, filter });
   }
   // node_modules는 레포의 진짜 폴더와 이어지지 않는 독립 폴더다. setup.mjs가 불러오는 zod만 복사해 두고, 숨은 lock은 따로 만든다.
   // 이어 두면 테스트 안에서 npm ci가 돌 때 진짜 node_modules를 지우거나 덮어쓴다.
   mkdirSync(path.join(repo, "node_modules"));
-  cpSync(path.join(REPO_ROOT, "node_modules", "zod"), path.join(repo, "node_modules", "zod"), { recursive: true });
+  cpSync(path.join(REPO_ROOT, "node_modules", "zod"), path.join(repo, "node_modules", "zod"), { recursive: true, filter });
   const readLock = (): LockFile => JSON.parse(readFileSync(path.join(repo, "package-lock.json"), "utf8")) as LockFile;
   const readHiddenLock = (): LockFile => JSON.parse(readFileSync(path.join(repo, "node_modules", ".package-lock.json"), "utf8")) as LockFile;
   const goodHiddenLock = path.join(root, "hidden-lock.good.json");
@@ -330,7 +333,7 @@ export function createFixture(options: { claude?: boolean; database?: boolean; g
         env,
         input: "",
         encoding: "utf8",
-        timeout: 60_000,
+        timeout: 90_000,
       }),
     cleanup: () => {
       rmSync(root, { recursive: true, force: true });

@@ -5,6 +5,18 @@ import { CONFIG, addDays, floorWon, toInt, toNumber, POINT_KIND_TEXT, pointText 
 
 export const POINT_KINDS = ["earn", "use", "expire", "refund", "admin"];
 
+/** 내 포인트 내역에서 고를 수 있는 기간(개월). 처음 화면은 3개월 */
+export const HISTORY_MONTHS = [1, 3, 12];
+export const DEFAULT_HISTORY_MONTHS = 3;
+
+/** 내역 기간 검사. 없으면 기본값, 1·3·12가 아니면 null */
+export function parseHistoryMonths(value: any): number | null {
+  if (value === undefined) return DEFAULT_HISTORY_MONTHS;
+  if (typeof value !== "string" || !/^[1-9][0-9]*$/.test(value)) return null;
+  const n = Number(value);
+  return HISTORY_MONTHS.includes(n) ? n : null;
+}
+
 /** 결제 금액에 대한 적립 포인트 */
 export function calcRewardPoints(paidAmount: any): number {
   const paid = toNumber(paidAmount);
